@@ -2,19 +2,19 @@
 
 ![CachyOS Minimal GRUB Theme — all 7 variants](previews/hero.png)
 
-I built this because most CachyOS GRUB themes are a bit too flashy for a bootloader. If you just want something calm, flat, and clean to look at for a few seconds before booting, this is for you.
+This is a minimal GRUB theme for CachyOS. It gives you a calm, flat, and clean boot screen with a few simple variants to pick from.
 
 ## Variants
 
-| Variant | Mode | Style | Preview |
-| --- | --- | --- | --- |
-| **obsidian** | Dark | Matte charcoal with muted CachyOS teal | ![Obsidian](previews/cachy-obsidian.png) |
-| **amoled** | Dark | Pure `#000000` for OLED screens | ![AMOLED](previews/cachy-amoled.png) |
-| **ember** | Dark | Warm charcoal-umber with terracotta-red | ![Ember](previews/cachy-ember.png) |
-| **slate** | Dark | Cool blue-grey with soft cyan | ![Slate](previews/cachy-slate.png) |
-| **sage** | Dark | Deep forest charcoal with calm emerald-teal | ![Sage](previews/cachy-sage.png) |
-| **paper** | Light | Cool off-white with crisp teal accents | ![Paper](previews/cachy-paper.png) |
-| **linen** | Light | Warm cream parchment with ochre-amber | ![Linen](previews/cachy-linen.png) |
+| Variant | Style | Preview |
+| --- | --- | --- |
+| **obsidian** | Matte charcoal with muted CachyOS teal | ![Obsidian](previews/cachy-obsidian.png) |
+| **amoled** | Pure `#000000` for OLED screens | ![AMOLED](previews/cachy-amoled.png) |
+| **ember** | Warm charcoal-umber with terracotta-red | ![Ember](previews/cachy-ember.png) |
+| **slate** | Cool blue-grey with soft cyan | ![Slate](previews/cachy-slate.png) |
+| **sage** | Deep forest charcoal with calm emerald-teal | ![Sage](previews/cachy-sage.png) |
+| **paper** | Cool off-white with crisp teal accents | ![Paper](previews/cachy-paper.png) |
+| **linen** | Warm cream parchment with ochre-amber | ![Linen](previews/cachy-linen.png) |
 
 ## Features
 
