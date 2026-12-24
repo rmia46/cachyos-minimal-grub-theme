@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+themes/
+*.iso
+*.ppm
+*.bak
+.DS_Store

@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil librsvg2-bin grub-common fonts-noto-core
+
+      - name: Check shell scripts
+        run: |
+          bash -n install.sh
+          bash -n scripts/preview-qemu.sh
+
+      - name: Build sample variants and verify PF2 font names
+        run: |
+          python3 build.py --variant all --resolution 1080p --font noto --no-previews --out-dir /tmp/themes-test
+          python3 - <<'PY'
+          import glob, re, struct
+          from pathlib import Path
+
+          for theme_dir in sorted(Path("/tmp/themes-test").glob("cachy-*")):
+              txt = (theme_dir / "theme.txt").read_text(encoding="utf-8")
+              names_in_txt = set(re.findall(r'(?:font|item_font|selected_item_font|terminal-font)\s*[:=]\s*"([^"]+)"', txt))
+              pf2_names = set()
+              for p in theme_dir.glob("*.pf2"):
+                  data = p.read_bytes()
+                  i = data.find(b"NAME")
+                  assert i != -1, f"Missing NAME chunk in {p}"
+                  ln = struct.unpack(">I", data[i+4:i+8])[0]
+                  pf2_names.add(data[i+8:i+8+ln].rstrip(b"\x00").decode("utf-8"))
+              assert names_in_txt.issubset(pf2_names), f"{theme_dir.name}: {names_in_txt - pf2_names} not in {pf2_names}"
+              print(f"OK: {theme_dir.name} ({sorted(pf2_names)})")
+          PY

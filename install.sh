@@ -1,0 +1,258 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+THEMES_DEST="/usr/share/grub/themes"
+GRUB_DEFAULT="/etc/default/grub"
+
+if [[ -f /boot/grub/grub.cfg ]]; then
+  GRUB_CFG="/boot/grub/grub.cfg"
+elif [[ -f /boot/grub2/grub.cfg ]]; then
+  GRUB_CFG="/boot/grub2/grub.cfg"
+else
+  GRUB_CFG="/boot/grub/grub.cfg"
+fi
+
+VARIANT="obsidian"
+RESOLUTION="auto"
+FONT_PROFILE="jetbrains"
+NO_WATERMARK=0
+DRY_RUN=0
+ACTION="install"
+RUN_MKCONFIG=1
+
+usage() {
+  cat <<EOF
+CachyOS Minimal GRUB Theme Installer
+
+Usage:
+  sudo ./install.sh [options]
+
+Options:
+  -v, --variant <name>      Variant: obsidian | amoled | slate | sage | paper (default: obsidian)
+  -r, --resolution <res>    Resolution: auto | preset (1080p, 1200p, 1440p, 4k, uw1080, uw1440, uw1600, suw1440) | WxH (default: auto)
+  -f, --font <profile>      Font profile: jetbrains | noto | terminus (default: jetbrains)
+      --no-watermark        Omit the subtle CachyOS background watermark
+      --dry-run             Show planned actions without modifying system files
+      --no-mkconfig         Skip running grub-mkconfig after updating $GRUB_DEFAULT
+  -u, --uninstall           Remove installed cachy-* minimal theme entries
+  -h, --help                Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -v|--variant)
+      VARIANT="${2:-}"
+      shift 2
+      ;;
+    -r|--resolution)
+      RESOLUTION="${2:-}"
+      shift 2
+      ;;
+    -f|--font)
+      FONT_PROFILE="${2:-}"
+      shift 2
+      ;;
+    --no-watermark)
+      NO_WATERMARK=1
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --no-mkconfig)
+      RUN_MKCONFIG=0
+      shift
+      ;;
+    -u|--uninstall)
+      ACTION="uninstall"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      usage
+      exit 1
+      ;;
+  esac
+done
+
+case "$VARIANT" in
+  obsidian|amoled|slate|sage|paper) ;;
+  *)
+    echo "Invalid variant: '$VARIANT'. Choose obsidian, amoled, slate, sage, or paper." >&2
+    exit 1
+    ;;
+esac
+
+case "$FONT_PROFILE" in
+  jetbrains|noto|terminus) ;;
+  *)
+    echo "Invalid font profile: '$FONT_PROFILE'. Choose jetbrains, noto, or terminus." >&2
+    exit 1
+    ;;
+esac
+
+check_dependencies() {
+  local missing=()
+  command -v python3 >/dev/null 2>&1 || missing+=("python")
+  command -v rsvg-convert >/dev/null 2>&1 || missing+=("librsvg")
+  command -v grub-mkfont >/dev/null 2>&1 || missing+=("grub")
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c "import PIL" >/dev/null 2>&1 || missing+=("python-pillow")
+  fi
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    echo "Missing required dependencies: ${missing[*]}" >&2
+    echo "Install on CachyOS/Arch: sudo pacman -S ${missing[*]}" >&2
+    exit 1
+  fi
+}
+
+detect_resolution() {
+  local mode
+  for f in /sys/class/drm/card*-*/modes; do
+    [[ -r "$f" ]] || continue
+    mode="$(head -n 1 "$f" 2>/dev/null || true)"
+    if [[ "$mode" =~ ^[0-9]+x[0-9]+$ ]]; then
+      echo "$mode"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [[ "$ACTION" == "install" ]]; then
+  if [[ "$RESOLUTION" == "auto" ]]; then
+    if RESOLUTION="$(detect_resolution)"; then
+      echo "Auto-detected display resolution: ${RESOLUTION}"
+    else
+      RESOLUTION="1920x1080"
+      echo "Warning: Could not auto-detect display mode from /sys/class/drm; falling back to ${RESOLUTION}." >&2
+    fi
+  fi
+fi
+
+resolve_gfxmode() {
+  case "$1" in
+    1080p)   echo "1920x1080,auto" ;;
+    1200p)   echo "1920x1200,1920x1080,auto" ;;
+    1440p)   echo "2560x1440,auto" ;;
+    4k)      echo "3840x2160,auto" ;;
+    uw1080)  echo "2560x1080,1920x1080,auto" ;;
+    uw1440)  echo "3440x1440,2560x1440,auto" ;;
+    uw1600)  echo "3840x1600,2560x1440,auto" ;;
+    suw1440) echo "5120x1440,3440x1440,auto" ;;
+    *x*)     echo "${1},1920x1080,auto" ;;
+    *)
+      echo "Invalid resolution: '$1'. Use auto, a preset, or WxH (e.g. 3440x1440)." >&2
+      return 1
+      ;;
+  esac
+}
+
+if [[ "$ACTION" == "install" ]]; then
+  GFXMODE="$(resolve_gfxmode "$RESOLUTION")"
+  check_dependencies
+fi
+
+if [[ $DRY_RUN -eq 0 && $EUID -ne 0 ]]; then
+  echo "Please run as root (e.g., sudo ./install.sh --variant $VARIANT), or use --dry-run to preview." >&2
+  exit 1
+fi
+
+set_grub_key() {
+  local key="$1"
+  local value="$2"
+  if grep -qE "^#?\s*${key}=" "$GRUB_DEFAULT"; then
+    sed -i -E "s|^#?\s*${key}=.*|${key}=${value}|" "$GRUB_DEFAULT"
+  else
+    printf '\n%s=%s\n' "$key" "$value" >> "$GRUB_DEFAULT"
+  fi
+}
+
+backup_grub() {
+  if [[ -f "$GRUB_DEFAULT" && ! -f "${GRUB_DEFAULT}.cachy-minimal.bak" ]]; then
+    cp -a "$GRUB_DEFAULT" "${GRUB_DEFAULT}.cachy-minimal.bak"
+    echo "Backed up $GRUB_DEFAULT -> ${GRUB_DEFAULT}.cachy-minimal.bak"
+  fi
+}
+
+if [[ "$ACTION" == "uninstall" ]]; then
+  if [[ $DRY_RUN -eq 1 ]]; then
+    echo "[dry-run] Would remove ${THEMES_DEST}/cachy-{obsidian,amoled,slate,sage,paper}"
+    echo "[dry-run] Would clear GRUB_THEME in ${GRUB_DEFAULT} if pointing to cachy-*"
+    if [[ $RUN_MKCONFIG -eq 1 ]]; then
+      echo "[dry-run] Would run: grub-mkconfig -o ${GRUB_CFG}"
+    fi
+    exit 0
+  fi
+
+  echo "Removing CachyOS minimal GRUB themes from $THEMES_DEST..."
+  for v in obsidian amoled slate sage paper; do
+    rm -rf "${THEMES_DEST}/cachy-${v}"
+  done
+
+  if [[ -f "$GRUB_DEFAULT" ]] && grep -qE "^GRUB_THEME=.*cachy-(obsidian|amoled|slate|sage|paper)" "$GRUB_DEFAULT"; then
+    backup_grub
+    sed -i -E 's|^GRUB_THEME=.*|#GRUB_THEME=""|' "$GRUB_DEFAULT"
+    echo "Cleared GRUB_THEME in $GRUB_DEFAULT"
+  fi
+
+  if [[ $RUN_MKCONFIG -eq 1 && -f "$GRUB_CFG" ]]; then
+    grub-mkconfig -o "$GRUB_CFG"
+  fi
+  echo "Done."
+  exit 0
+fi
+
+THEME_NAME="cachy-${VARIANT}"
+THEME_SRC="${SCRIPT_DIR}/themes/${THEME_NAME}"
+BUILD_ARGS=(--variant "$VARIANT" --resolution "$RESOLUTION" --font "$FONT_PROFILE" --no-previews)
+if [[ $NO_WATERMARK -eq 1 ]]; then
+  BUILD_ARGS+=(--no-watermark)
+fi
+
+if [[ $DRY_RUN -eq 1 ]]; then
+  echo "[dry-run] Would run: python3 ${SCRIPT_DIR}/build.py ${BUILD_ARGS[*]}"
+  echo "[dry-run] Would install ${THEME_SRC} -> ${THEMES_DEST}/${THEME_NAME}"
+  echo "[dry-run] Would set GRUB_THEME=\"${THEMES_DEST}/${THEME_NAME}/theme.txt\" in ${GRUB_DEFAULT}"
+  echo "[dry-run] Would set GRUB_GFXMODE=\"${GFXMODE}\" in ${GRUB_DEFAULT}"
+  if [[ $RUN_MKCONFIG -eq 1 ]]; then
+    echo "[dry-run] Would run: grub-mkconfig -o ${GRUB_CFG}"
+  fi
+  exit 0
+fi
+
+echo "Building ${THEME_NAME} for ${RESOLUTION} (font=${FONT_PROFILE})..."
+python3 "${SCRIPT_DIR}/build.py" "${BUILD_ARGS[@]}"
+
+if [[ -n "${SUDO_USER:-}" ]]; then
+  chown -R "${SUDO_USER}:${SUDO_GID:-$SUDO_USER}" "$THEME_SRC"
+fi
+
+echo "Installing ${THEME_NAME} to ${THEMES_DEST}/${THEME_NAME}..."
+mkdir -p "$THEMES_DEST"
+rm -rf "${THEMES_DEST}/${THEME_NAME}"
+cp -r "$THEME_SRC" "${THEMES_DEST}/${THEME_NAME}"
+
+backup_grub
+set_grub_key "GRUB_THEME" "\"${THEMES_DEST}/${THEME_NAME}/theme.txt\""
+set_grub_key "GRUB_GFXMODE" "\"${GFXMODE}\""
+echo "Set GRUB_THEME=\"${THEMES_DEST}/${THEME_NAME}/theme.txt\""
+echo "Set GRUB_GFXMODE=\"${GFXMODE}\""
+
+if [[ $RUN_MKCONFIG -eq 1 ]]; then
+  if ! command -v grub-mkconfig >/dev/null 2>&1; then
+    echo "Warning: grub-mkconfig not found; regenerate ${GRUB_CFG} manually." >&2
+  else
+    echo "Regenerating $GRUB_CFG..."
+    grub-mkconfig -o "$GRUB_CFG"
+  fi
+fi
+
+echo "Installed ${THEME_NAME} (${RESOLUTION}, font=${FONT_PROFILE})."
