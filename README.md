@@ -6,15 +6,15 @@ This is a minimal GRUB theme for CachyOS. It gives you a calm, flat, and clean b
 
 ## Variants
 
-| Variant | Style | Preview |
-| --- | --- | --- |
-| **obsidian** | Matte charcoal with muted CachyOS teal | ![Obsidian](previews/cachy-obsidian.png) |
-| **amoled** | Pure `#000000` for OLED screens | ![AMOLED](previews/cachy-amoled.png) |
-| **ember** | Warm charcoal-umber with terracotta-red | ![Ember](previews/cachy-ember.png) |
-| **slate** | Cool blue-grey with soft cyan | ![Slate](previews/cachy-slate.png) |
-| **sage** | Deep forest charcoal with calm emerald-teal | ![Sage](previews/cachy-sage.png) |
-| **paper** | Cool off-white with crisp teal accents | ![Paper](previews/cachy-paper.png) |
-| **linen** | Warm cream parchment with ochre-amber | ![Linen](previews/cachy-linen.png) |
+| Variant | Preview |
+| --- | --- |
+| **obsidian**<br>Matte charcoal, teal | ![Obsidian](previews/cachy-obsidian.png) |
+| **amoled**<br>Pure `#000000`, teal | ![AMOLED](previews/cachy-amoled.png) |
+| **ember**<br>Warm umber, terracotta | ![Ember](previews/cachy-ember.png) |
+| **slate**<br>Blue-grey, cyan | ![Slate](previews/cachy-slate.png) |
+| **sage**<br>Forest charcoal, emerald | ![Sage](previews/cachy-sage.png) |
+| **paper**<br>Off-white, teal | ![Paper](previews/cachy-paper.png) |
+| **linen**<br>Warm cream, amber | ![Linen](previews/cachy-linen.png) |
 
 ## Features
 
