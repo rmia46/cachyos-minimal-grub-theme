@@ -32,7 +32,7 @@ All preview images are **real UEFI QEMU captures** from GRUB 2 itself (not mocku
 Run with no arguments for the **interactive picker** (variant, font, watermark, dot grid, optional dry-run):
 
 ```bash
-git clone <repo-url> cachyos-minimal-grub-theme
+git clone https://github.com/rmia46/cachyos-minimal-grub-theme.git
 cd cachyos-minimal-grub-theme
 sudo ./install.sh
 ```
