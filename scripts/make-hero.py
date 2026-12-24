@@ -25,59 +25,58 @@ def draw_card(
     label: str,
     subtitle: str,
     box: tuple[int, int, int, int],
-    radius: int = 12,
+    radius: int = 10,
 ) -> None:
     x, y, w, h = box
     draw = ImageDraw.Draw(canvas)
     src = Image.open(img_path).convert("RGB")
     resized = src.resize((w, h), Image.Resampling.LANCZOS)
 
-    # Rounded mask
     mask = Image.new("L", (w, h), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
     canvas.paste(resized, (x, y), mask)
 
-    # Hairline border
     draw.rounded_rectangle([x, y, x + w - 1, y + h - 1], radius=radius, outline=(46, 54, 64), width=2)
 
-    # Caption
-    font_label = load_font(FONT_MED, 18)
-    font_sub = load_font(FONT_REG, 14)
-    draw.text((x + 4, y + h + 12), label, font=font_label, fill=(221, 227, 234))
+    font_label = load_font(FONT_MED, 17)
+    font_sub = load_font(FONT_REG, 13)
+    draw.text((x + 4, y + h + 11), label, font=font_label, fill=(221, 227, 234))
     lb = draw.textbbox((0, 0), label, font=font_label)
-    draw.text((x + 4 + (lb[2] - lb[0]) + 14, y + h + 15), subtitle, font=font_sub, fill=(104, 114, 128))
+    draw.text((x + 4 + (lb[2] - lb[0]) + 12, y + h + 14), subtitle, font=font_sub, fill=(104, 114, 128))
 
 
 def main() -> None:
-    W, H = 2400, 1420
-    PAD = 72
-    GAP = 36
+    W, H = 2400, 1260
+    PAD = 68
+    GAP = 30
     canvas = Image.new("RGB", (W, H), (10, 12, 15))
     draw = ImageDraw.Draw(canvas)
 
     # Subtle header
     f_title = load_font(FONT_MED, 34)
     f_meta = load_font(FONT_REG, 17)
-    draw.text((PAD, 46), "cachyos minimal grub theme", font=f_title, fill=(226, 230, 236))
-    meta = "5 variants · monochrome icons · real UEFI QEMU captures"
+    draw.text((PAD, 44), "cachyos minimal grub theme", font=f_title, fill=(226, 230, 236))
+    meta = "7 variants (5 dark · 2 light) · monochrome icons · real UEFI QEMU captures"
     mb = draw.textbbox((0, 0), meta, font=f_meta)
-    draw.text((W - PAD - (mb[2] - mb[0]), 58), meta, font=f_meta, fill=(108, 118, 132))
-    draw.rectangle([PAD, 108, W - PAD, 109], fill=(32, 38, 46))
+    draw.text((W - PAD - (mb[2] - mb[0]), 56), meta, font=f_meta, fill=(108, 118, 132))
+    draw.rectangle([PAD, 106, W - PAD, 107], fill=(32, 38, 46))
 
-    # Top row: 2 featured variants (obsidian, amoled)
+    # Top row: 3 distinct dark anchors (obsidian, amoled, ember)
     top_y = 148
-    top_w = (W - PAD * 2 - GAP) // 2
+    top_w = (W - PAD * 2 - GAP * 2) // 3
     top_h = int(round(top_w * (1200 / 1920)))
-    draw_card(canvas, PREVIEWS / "cachy-obsidian.png", "obsidian", "matte charcoal · default", (PAD, top_y, top_w, top_h))
+    draw_card(canvas, PREVIEWS / "cachy-obsidian.png", "obsidian", "matte charcoal · teal", (PAD, top_y, top_w, top_h))
     draw_card(canvas, PREVIEWS / "cachy-amoled.png", "amoled", "pure #000000 · oled", (PAD + top_w + GAP, top_y, top_w, top_h))
+    draw_card(canvas, PREVIEWS / "cachy-ember.png", "ember", "warm umber · terracotta", (PAD + (top_w + GAP) * 2, top_y, top_w, top_h))
 
-    # Bottom row: 3 variants (slate, sage, paper)
-    bot_y = top_y + top_h + 76
-    bot_w = (W - PAD * 2 - GAP * 2) // 3
+    # Bottom row: 4 variants (slate, sage, paper, linen)
+    bot_y = top_y + top_h + 78
+    bot_w = (W - PAD * 2 - GAP * 3) // 4
     bot_h = int(round(bot_w * (1200 / 1920)))
     draw_card(canvas, PREVIEWS / "cachy-slate.png", "slate", "cool blue-grey", (PAD, bot_y, bot_w, bot_h))
     draw_card(canvas, PREVIEWS / "cachy-sage.png", "sage", "forest charcoal", (PAD + bot_w + GAP, bot_y, bot_w, bot_h))
-    draw_card(canvas, PREVIEWS / "cachy-paper.png", "paper", "warm light mode", (PAD + (bot_w + GAP) * 2, bot_y, bot_w, bot_h))
+    draw_card(canvas, PREVIEWS / "cachy-paper.png", "paper", "cool light", (PAD + (bot_w + GAP) * 2, bot_y, bot_w, bot_h))
+    draw_card(canvas, PREVIEWS / "cachy-linen.png", "linen", "warm cream light", (PAD + (bot_w + GAP) * 3, bot_y, bot_w, bot_h))
 
     out = PREVIEWS / "hero.png"
     canvas.save(out, optimize=True)

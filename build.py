@@ -200,6 +200,24 @@ def draw_tracked_text(
     return x
 
 
+def apply_accent_override(palette: dict, accent: str | None) -> dict:
+    """Return a copy of palette with an optional validated #rrggbb accent override."""
+    if not accent:
+        return palette
+    hex_color = accent.strip()
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", hex_color):
+        raise ValueError(f"Invalid accent color '{accent}'. Expected #rrggbb (e.g. #cf6f62).")
+    p = dict(palette)
+    r, g, b = hex_to_rgb(hex_color)
+    # Slightly darker secondary tone for the CachyOS two-tone flat mark.
+    sec = f"#{max(0, int(r * 0.78)):02x}{max(0, int(g * 0.78)):02x}{max(0, int(b * 0.78)):02x}"
+    p["accent"] = hex_color
+    p["accent_secondary"] = sec
+    p["progress_fill"] = hex_color
+    p["icon_accent"] = hex_color
+    return p
+
+
 def make_background(
     palette: dict,
     width: int,
@@ -207,23 +225,38 @@ def make_background(
     scale: float,
     font_profile: str = DEFAULT_FONT_PROFILE,
     watermark: bool = True,
-    dots: bool = True,
+    bg_style: str = "auto",
 ) -> Image.Image:
     """Render the calm minimalist CachyOS matte background canvas."""
     bg = Image.new("RGBA", (width, height), hex_to_rgba(palette["bg"], 1.0))
 
     dots_alpha = float(palette.get("dots_alpha", 0.0))
-    if dots and dots_alpha > 0:
-        # Subtle precision dot matrix (skipped on pure #000000 AMOLED to keep OLED pixels off)
+    effective_style = bg_style
+    if effective_style == "auto":
+        effective_style = "dots" if dots_alpha > 0 else "solid"
+
+    if effective_style == "dots":
+        alpha = dots_alpha if dots_alpha > 0 else 0.055
         dot_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         dd = ImageDraw.Draw(dot_layer)
         step = max(24, int(round(32 * scale)))
         dot_r = max(1, int(round(1 * scale)))
-        dot_col = hex_to_rgba(palette["fg"], dots_alpha)
+        dot_col = hex_to_rgba(palette["fg"], alpha)
         for y in range(step // 2, height, step):
             for x in range(step // 2, width, step):
                 dd.ellipse([x - dot_r, y - dot_r, x + dot_r, y + dot_r], fill=dot_col)
         bg.alpha_composite(dot_layer)
+    elif effective_style == "grid":
+        alpha = 0.032 if not palette.get("is_light") else 0.045
+        grid_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(grid_layer)
+        step = max(48, int(round(64 * scale)))
+        grid_col = hex_to_rgba(palette["fg"], alpha)
+        for y in range(0, height, step):
+            gd.line([(0, y), (width, y)], fill=grid_col, width=1)
+        for x in range(0, width, step):
+            gd.line([(x, 0), (x, height)], fill=grid_col, width=1)
+        bg.alpha_composite(grid_layer)
 
     if watermark:
         # Whisper-faint oversized CachyOS geometric watermark on far right
@@ -420,6 +453,7 @@ def write_theme_txt(
     font_small: str,
     bar_height: int,
     sb_width: int,
+    timeout_style: str = "bar",
 ) -> None:
     """Generate clean GRUB theme.txt with exact PF2 font names and fullscreen terminal."""
     item_height = int(round(42 * scale))
@@ -427,6 +461,35 @@ def write_theme_txt(
     item_padding = int(round(8 * scale))
     icon_size = int(round(22 * scale))
     icon_space = int(round(14 * scale))
+
+    timeout_block = ""
+    if timeout_style == "bar":
+        timeout_block = f"""
++ progress_bar {{
+  id = "__timeout__"
+  left = 16%
+  top = 84%
+  width = 68%
+  height = {bar_height}
+  show_text = false
+  font = "{font_small}"
+  bar_style = "progress_bar_*.png"
+  highlight_style = "progress_highlight_*.png"
+}}
+"""
+    elif timeout_style == "text":
+        timeout_block = f"""
++ label {{
+  id = "__timeout__"
+  left = 16%
+  top = 84%
+  width = 68%
+  align = "left"
+  text = "booting in %ds"
+  color = "{palette['fg_muted']}"
+  font = "{font_small}"
+}}
+"""
 
     theme_txt = f"""# {palette['name']}
 # {palette['description']}
@@ -465,19 +528,7 @@ terminal-border: "0"
   scrollbar_width = {sb_width}
   scrollbar_thumb = "scrollbar_thumb_*.png"
 }}
-
-+ progress_bar {{
-  id = "__timeout__"
-  left = 16%
-  top = 84%
-  width = 68%
-  height = {bar_height}
-  show_text = false
-  font = "{font_small}"
-  bar_style = "progress_bar_*.png"
-  highlight_style = "progress_highlight_*.png"
-}}
-"""
+{timeout_block}"""
     (out_dir / "theme.txt").write_text(theme_txt, encoding="utf-8")
 
 
@@ -577,9 +628,12 @@ def build_variant(
     skip_previews: bool = False,
     font_profile: str = DEFAULT_FONT_PROFILE,
     watermark: bool = True,
-    dots: bool = True,
+    bg_style: str = "auto",
+    timeout_style: str = "bar",
+    accent: str | None = None,
     out_root: Path | None = None,
 ) -> None:
+    palette = apply_accent_override(palette, accent)
     width, height, scale = parse_resolution(resolution)
     base_dir = out_root if out_root is not None else (ROOT / "themes")
     theme_dir = base_dir / f"cachy-{variant}"
@@ -597,13 +651,13 @@ def build_variant(
     font_small = build_pf2(find_font("regular", font_profile), small_sz, theme_dir / f"{slug}-regular-{small_sz}.pf2", family)
 
     # Assets
-    bg_img = make_background(palette, width, height, scale, font_profile=font_profile, watermark=watermark, dots=dots)
+    bg_img = make_background(palette, width, height, scale, font_profile=font_profile, watermark=watermark, bg_style=bg_style)
     bg_img.convert("RGB").save(theme_dir / "background.png", optimize=True)
     make_selection_slices(palette, theme_dir, scale)
     sb_width = make_scrollbar_slices(palette, theme_dir, scale)
     bar_height = make_progress_slices(palette, theme_dir, scale)
     make_icons(palette, theme_dir, scale)
-    write_theme_txt(palette, theme_dir, scale, font_item, font_selected, font_small, bar_height, sb_width)
+    write_theme_txt(palette, theme_dir, scale, font_item, font_selected, font_small, bar_height, sb_width, timeout_style=timeout_style)
 
     if not skip_previews:
         render_preview(
@@ -617,9 +671,11 @@ def build_variant(
             font_profile=font_profile,
         )
 
+    eff_bg = bg_style if bg_style != "auto" else ("dots" if palette.get("dots_alpha", 0) > 0 else "solid")
     print(
         f"Built {theme_dir} ({width}x{height}, font={font_profile}, "
-        f"watermark={'on' if watermark else 'off'}, dots={'on' if (dots and palette.get('dots_alpha', 0) > 0) else 'off'})"
+        f"bg={eff_bg}, timeout={timeout_style}, accent={palette['accent']}, "
+        f"watermark={'on' if watermark else 'off'})"
     )
 
 
@@ -646,6 +702,23 @@ def main() -> None:
         help=f"Font profile (default: {DEFAULT_FONT_PROFILE})",
     )
     parser.add_argument(
+        "--bg-style",
+        choices=["auto", "solid", "dots", "grid"],
+        default="auto",
+        help="Background surface style (default: auto; dots on most variants, solid on AMOLED)",
+    )
+    parser.add_argument(
+        "--timeout-style",
+        choices=["bar", "text", "none"],
+        default="bar",
+        help="Timeout indicator style (default: bar)",
+    )
+    parser.add_argument(
+        "--accent",
+        default=None,
+        help="Override accent color as #rrggbb (e.g. #cf6f62)",
+    )
+    parser.add_argument(
         "--no-watermark",
         action="store_true",
         help="Omit the large subtle CachyOS background watermark",
@@ -653,7 +726,7 @@ def main() -> None:
     parser.add_argument(
         "--no-dots",
         action="store_true",
-        help="Disable the subtle background dot grid (AMOLED is always pure black)",
+        help="Alias for --bg-style solid",
     )
     parser.add_argument(
         "--out-dir",
@@ -668,6 +741,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    bg_style = "solid" if args.no_dots else args.bg_style
     selected = palettes.keys() if args.variant == "all" else [args.variant]
     for v in selected:
         build_variant(
@@ -677,7 +751,9 @@ def main() -> None:
             skip_previews=args.no_previews,
             font_profile=args.font,
             watermark=not args.no_watermark,
-            dots=not args.no_dots,
+            bg_style=bg_style,
+            timeout_style=args.timeout_style,
+            accent=args.accent,
             out_root=args.out_dir,
         )
 

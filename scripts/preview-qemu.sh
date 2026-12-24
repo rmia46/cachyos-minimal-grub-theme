@@ -5,8 +5,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VARIANT="obsidian"
 RESOLUTION="1200p"
 FONT_PROFILE="jetbrains"
+BG_STYLE="auto"
+TIMEOUT_STYLE="bar"
+ACCENT=""
 NO_WATERMARK=0
-NO_DOTS=0
 OUT_PNG=""
 LIVE=0
 MANY_ENTRIES=0
@@ -19,12 +21,15 @@ Usage:
   ./scripts/preview-qemu.sh [options]
 
 Options:
-  -v, --variant <name>      Variant: obsidian | amoled | slate | sage | paper (default: obsidian)
-  -r, --resolution <res>    Preset or WxH (default: 1200p)
-  -f, --font <profile>      Font profile: jetbrains | noto | terminus (default: jetbrains)
-      --no-watermark        Omit background watermark
-      --no-dots             Disable subtle background dot grid
-      --many-entries        Populate 15 entries to test scrolling/overflow
+  -v, --variant <name>        Variant: obsidian | amoled | ember | slate | sage | paper | linen (default: obsidian)
+  -r, --resolution <res>      Preset or WxH (default: 1200p)
+  -f, --font <profile>        Font profile: jetbrains | noto | terminus (default: jetbrains)
+      --bg-style <style>      Background style: auto | solid | dots | grid (default: auto)
+      --timeout-style <style> Timeout indicator: bar | text | none (default: bar)
+      --accent <#rrggbb>      Override accent color (e.g. #cf6f62)
+      --no-watermark          Omit background watermark
+      --no-dots               Alias for --bg-style solid
+      --many-entries          Populate 15 entries to test scrolling/overflow
       --live                Open an interactive QEMU window instead of capturing a PNG
   -o, --output <path>       Output PNG path (default: previews/cachy-<variant>.png)
   -h, --help                Show this help
@@ -36,8 +41,11 @@ while [[ $# -gt 0 ]]; do
     -v|--variant) VARIANT="${2:-}"; shift 2 ;;
     -r|--resolution) RESOLUTION="${2:-}"; shift 2 ;;
     -f|--font) FONT_PROFILE="${2:-}"; shift 2 ;;
+    --bg-style) BG_STYLE="${2:-}"; shift 2 ;;
+    --timeout-style) TIMEOUT_STYLE="${2:-}"; shift 2 ;;
+    --accent) ACCENT="${2:-}"; shift 2 ;;
     --no-watermark) NO_WATERMARK=1; shift ;;
-    --no-dots) NO_DOTS=1; shift ;;
+    --no-dots) BG_STYLE="solid"; shift ;;
     --many-entries) MANY_ENTRIES=1; shift ;;
     --live) LIVE=1; shift ;;
     -o|--output) OUT_PNG="${2:-}"; shift 2 ;;
@@ -68,12 +76,12 @@ fi
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
-BUILD_ARGS=(--variant "$VARIANT" --resolution "$RESOLUTION" --font "$FONT_PROFILE" --no-previews --out-dir "$TMPDIR/build")
+BUILD_ARGS=(--variant "$VARIANT" --resolution "$RESOLUTION" --font "$FONT_PROFILE" --bg-style "$BG_STYLE" --timeout-style "$TIMEOUT_STYLE" --no-previews --out-dir "$TMPDIR/build")
+if [[ -n "$ACCENT" ]]; then
+  BUILD_ARGS+=(--accent "$ACCENT")
+fi
 if [[ $NO_WATERMARK -eq 1 ]]; then
   BUILD_ARGS+=(--no-watermark)
-fi
-if [[ $NO_DOTS -eq 1 ]]; then
-  BUILD_ARGS+=(--no-dots)
 fi
 python3 "${SCRIPT_DIR}/build.py" "${BUILD_ARGS[@]}"
 

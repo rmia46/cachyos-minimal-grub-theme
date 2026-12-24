@@ -1,6 +1,6 @@
 # CachyOS Minimal GRUB Theme
 
-![CachyOS Minimal GRUB Theme — all 5 variants (real UEFI QEMU captures)](previews/hero.png)
+![CachyOS Minimal GRUB Theme — all 7 variants (real UEFI QEMU captures)](previews/hero.png)
 
 A calm, flat, minimalist GRUB theme built exclusively for **CachyOS**. No neon glows, no heavy wallpapers—just clean typography, the authentic CachyOS geometric mark, a subtle tactile dot grid (pure `#000000` on AMOLED), a permanent `cachyos loader` seal, and uniform monochrome icons beside every OS entry.
 
@@ -8,17 +8,19 @@ All preview images are **real UEFI QEMU captures** from GRUB 2 itself (not mocku
 
 ## Variants
 
-| Variant | Description | Preview |
-| --- | --- | --- |
-| **obsidian** | Matte charcoal with muted CachyOS teal accent | ![Obsidian](previews/cachy-obsidian.png) |
-| **amoled** | Pure `#000000` OLED-friendly canvas (no background dots) | ![AMOLED](previews/cachy-amoled.png) |
-| **slate** | Cool matte blue-grey with desaturated cyan accent | ![Slate](previews/cachy-slate.png) |
-| **sage** | Deep forest charcoal with calm emerald-teal accent | ![Sage](previews/cachy-sage.png) |
-| **paper** | Warm matte off-white with ink typography and teal accent | ![Paper](previews/cachy-paper.png) |
+| Variant | Mode | Description | Preview |
+| --- | --- | --- | --- |
+| **obsidian** | Dark | Matte charcoal with muted CachyOS teal accent | ![Obsidian](previews/cachy-obsidian.png) |
+| **amoled** | Dark | Pure `#000000` OLED-friendly canvas (no background dots) | ![AMOLED](previews/cachy-amoled.png) |
+| **ember** | Dark | Warm charcoal-umber with muted terracotta-red accent | ![Ember](previews/cachy-ember.png) |
+| **slate** | Dark | Cool matte blue-grey with desaturated cyan accent | ![Slate](previews/cachy-slate.png) |
+| **sage** | Dark | Deep forest charcoal with calm emerald-teal accent | ![Sage](previews/cachy-sage.png) |
+| **paper** | Light | Cool matte off-white with ink typography and teal accent | ![Paper](previews/cachy-paper.png) |
+| **linen** | Light | Warm sandy cream parchment with espresso ink and ochre-amber | ![Linen](previews/cachy-linen.png) |
 
 ## Features
 
-- **CachyOS-exclusive identity**: Flat two-tone authentic CachyOS geometric logo above the menu, permanent `cachyos loader` seal at the bottom-right, optional whisper-faint watermark (`--no-watermark`), and subtle tactile dot grid (`--no-dots`; always off on `amoled`).
+- **Curated customization (3 safe knobs)**: Override the accent color (`--accent #rrggbb`), pick a background texture (`--bg-style auto|solid|dots|grid`), or choose the timeout style (`--timeout-style bar|text|none`).
 - **Monochrome OS & Snapper icons**: 90+ PNG icons per variant covering CachyOS kernels (`cachyos-lts`, `cachyos-bore`, `cachyos-hardened`, `cachyos-rc`, `cachyos-zen`), Snapper / `grub-btrfs` / Timeshift snapshots, major distros, Windows, macOS, UEFI, Memtest, Recovery, Reboot, and Shutdown. Copied as regular files (no symlinks) for FAT32 compatibility.
 - **Any resolution, including ultrawide**: `install.sh` auto-detects native `WxH` from `/sys/class/drm/card*-*/modes`. Presets include `1080p`, `1200p`, `1440p`, `4k`, `uw1080` (`2560x1080`), `uw1440` (`3440x1440`), `uw1600` (`3840x1600`), and `suw1440` (`5120x1440`).
 - **True 2–3px hairline timeout bar**: Transparent-padded 9-slice pixmaps bypass GRUB 2's forced `28px` minimum progress bar height so the bar stays razor-thin.
@@ -39,10 +41,12 @@ Or pass flags directly:
 
 ```bash
 sudo ./install.sh --variant obsidian
-sudo ./install.sh --variant amoled
+sudo ./install.sh --variant ember --bg-style grid
+sudo ./install.sh --variant linen --timeout-style text
+sudo ./install.sh --variant amoled --accent "#7aa2f7"
 sudo ./install.sh --variant slate --resolution 1440p
 sudo ./install.sh --variant sage --resolution uw1440
-sudo ./install.sh --variant paper --font terminus --no-watermark --no-dots
+sudo ./install.sh --variant paper --font terminus --no-watermark --bg-style solid
 ```
 
 Preview planned changes without modifying `/etc/default/grub` or `/boot`:
