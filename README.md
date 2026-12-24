@@ -1,10 +1,8 @@
 # CachyOS Minimal GRUB Theme
 
-![CachyOS Minimal GRUB Theme — all 7 variants (real UEFI QEMU captures)](previews/hero.png)
+![CachyOS Minimal GRUB Theme — all 7 variants](previews/hero.png)
 
 I built this because most CachyOS GRUB themes are a bit too flashy for a bootloader. If you just want something calm, flat, and clean to look at for a few seconds before booting, this is for you.
-
-Every preview image in this repo is a real UEFI QEMU capture from GRUB 2—no mockups.
 
 ## Variants
 
@@ -59,26 +57,6 @@ To remove the theme later:
 ```bash
 sudo ./install.sh --uninstall
 ```
-
-## Preview Without Rebooting
-
-Test any variant directly in UEFI QEMU before installing it:
-
-```bash
-# Save a screenshot
-./scripts/preview-qemu.sh --variant amoled --resolution 1200p
-
-# Check how scrolling looks with 15 entries
-./scripts/preview-qemu.sh --variant obsidian --many-entries
-
-# Open a live QEMU window
-./scripts/preview-qemu.sh --variant obsidian --live
-
-# Regenerate the hero contact sheet
-python3 scripts/make-hero.py
-```
-
-If you want to run live previews, install `qemu-desktop`, `edk2-ovmf`, `xorriso`, and `mtools`.
 
 ## Requirements
 
