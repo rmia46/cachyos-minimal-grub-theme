@@ -72,9 +72,23 @@ FONT_PROFILES = {
     },
     "noto": {
         "family": "NotoSans",
-        "regular": ["/usr/share/fonts/noto/NotoSans-Regular.ttf"],
-        "medium": ["/usr/share/fonts/noto/NotoSans-Medium.ttf"],
-        "semibold": ["/usr/share/fonts/noto/NotoSans-SemiBold.ttf"],
+        "regular": [
+            "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ],
+        "medium": [
+            "/usr/share/fonts/noto/NotoSans-Medium.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Medium.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ],
+        "semibold": [
+            "/usr/share/fonts/noto/NotoSans-SemiBold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-SemiBold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        ],
     },
     "terminus": {
         "family": "Terminus",
