@@ -70,6 +70,10 @@ For fonts, you can stick with the default JetBrains Mono Nerd Font, switch to No
 
 > **Heads up on fonts:** GRUB 2 only renders 1-bit bitmap fonts with no grayscale antialiasing, so menu text won't look as smooth as your desktop. The build script turns on autohinting and snaps sizes to even pixels to keep things as sharp as GRUB allows.
 
+## Disclaimer
+
+The CachyOS name and logo are trademarks/assets of the [CachyOS](https://cachyos.org/) project. This is an unofficial community theme and is not affiliated with or endorsed by the CachyOS team.
+
 ## License
 
 MIT — check [LICENSE](LICENSE) for details.
