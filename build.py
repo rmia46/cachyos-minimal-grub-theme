@@ -79,22 +79,28 @@ FONT_PROFILES = {
     "terminus": {
         "family": "Terminus",
         "regular": [
-            "/usr/share/fonts/misc/ter-u16n.otb",
             "/usr/share/fonts/misc/ter-u18n.otb",
+            "/usr/share/fonts/misc/ter-u16n.otb",
+            "/usr/share/fonts/misc/ter-u18n.pcf.gz",
+            "/usr/share/fonts/misc/ter-u16n.pcf.gz",
             "/usr/share/fonts/TTF/TerminusTTF-4.49.3.ttf",
             "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf",
             "/usr/share/fonts/noto/NotoSans-Regular.ttf",
         ],
         "medium": [
-            "/usr/share/fonts/misc/ter-u16b.otb",
             "/usr/share/fonts/misc/ter-u18b.otb",
+            "/usr/share/fonts/misc/ter-u16b.otb",
+            "/usr/share/fonts/misc/ter-u18b.pcf.gz",
+            "/usr/share/fonts/misc/ter-u16b.pcf.gz",
             "/usr/share/fonts/TTF/TerminusTTF-Bold-4.49.3.ttf",
             "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf",
             "/usr/share/fonts/noto/NotoSans-Medium.ttf",
         ],
         "semibold": [
-            "/usr/share/fonts/misc/ter-u16b.otb",
             "/usr/share/fonts/misc/ter-u18b.otb",
+            "/usr/share/fonts/misc/ter-u16b.otb",
+            "/usr/share/fonts/misc/ter-u18b.pcf.gz",
+            "/usr/share/fonts/misc/ter-u16b.pcf.gz",
             "/usr/share/fonts/TTF/TerminusTTF-Bold-4.49.3.ttf",
             "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-SemiBold.ttf",
             "/usr/share/fonts/noto/NotoSans-SemiBold.ttf",
@@ -129,6 +135,12 @@ def find_font(kind: str, profile: str = DEFAULT_FONT_PROFILE) -> str:
     candidates = FONT_PROFILES[profile][kind]
     for path in candidates:
         if os.path.isfile(path):
+            if profile == "terminus" and "ter-" not in path and "Terminus" not in path:
+                print(
+                    f"Note: terminus-font not found for {kind}; falling back to {os.path.basename(path)}. "
+                    "Install with: sudo pacman -S terminus-font",
+                    file=sys.stderr,
+                )
             return path
     raise FileNotFoundError(f"No suitable font found for {profile}/{kind}: {candidates}")
 
@@ -195,9 +207,23 @@ def make_background(
     scale: float,
     font_profile: str = DEFAULT_FONT_PROFILE,
     watermark: bool = True,
+    dots: bool = True,
 ) -> Image.Image:
     """Render the calm minimalist CachyOS matte background canvas."""
     bg = Image.new("RGBA", (width, height), hex_to_rgba(palette["bg"], 1.0))
+
+    dots_alpha = float(palette.get("dots_alpha", 0.0))
+    if dots and dots_alpha > 0:
+        # Subtle precision dot matrix (skipped on pure #000000 AMOLED to keep OLED pixels off)
+        dot_layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(dot_layer)
+        step = max(24, int(round(32 * scale)))
+        dot_r = max(1, int(round(1 * scale)))
+        dot_col = hex_to_rgba(palette["fg"], dots_alpha)
+        for y in range(step // 2, height, step):
+            for x in range(step // 2, width, step):
+                dd.ellipse([x - dot_r, y - dot_r, x + dot_r, y + dot_r], fill=dot_col)
+        bg.alpha_composite(dot_layer)
 
     if watermark:
         # Whisper-faint oversized CachyOS geometric watermark on far right
@@ -551,6 +577,7 @@ def build_variant(
     skip_previews: bool = False,
     font_profile: str = DEFAULT_FONT_PROFILE,
     watermark: bool = True,
+    dots: bool = True,
     out_root: Path | None = None,
 ) -> None:
     width, height, scale = parse_resolution(resolution)
@@ -570,7 +597,7 @@ def build_variant(
     font_small = build_pf2(find_font("regular", font_profile), small_sz, theme_dir / f"{slug}-regular-{small_sz}.pf2", family)
 
     # Assets
-    bg_img = make_background(palette, width, height, scale, font_profile=font_profile, watermark=watermark)
+    bg_img = make_background(palette, width, height, scale, font_profile=font_profile, watermark=watermark, dots=dots)
     bg_img.convert("RGB").save(theme_dir / "background.png", optimize=True)
     make_selection_slices(palette, theme_dir, scale)
     sb_width = make_scrollbar_slices(palette, theme_dir, scale)
@@ -590,7 +617,10 @@ def build_variant(
             font_profile=font_profile,
         )
 
-    print(f"Built {theme_dir} ({width}x{height}, font={font_profile}, watermark={'on' if watermark else 'off'})")
+    print(
+        f"Built {theme_dir} ({width}x{height}, font={font_profile}, "
+        f"watermark={'on' if watermark else 'off'}, dots={'on' if (dots and palette.get('dots_alpha', 0) > 0) else 'off'})"
+    )
 
 
 def main() -> None:
@@ -621,6 +651,11 @@ def main() -> None:
         help="Omit the large subtle CachyOS background watermark",
     )
     parser.add_argument(
+        "--no-dots",
+        action="store_true",
+        help="Disable the subtle background dot grid (AMOLED is always pure black)",
+    )
+    parser.add_argument(
         "--out-dir",
         type=Path,
         default=None,
@@ -642,6 +677,7 @@ def main() -> None:
             skip_previews=args.no_previews,
             font_profile=args.font,
             watermark=not args.no_watermark,
+            dots=not args.no_dots,
             out_root=args.out_dir,
         )
 

@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Composite real UEFI QEMU screenshots into a clean hero contact sheet."""
+
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+PREVIEWS = ROOT / "previews"
+
+FONT_REG = "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Regular.ttf"
+FONT_MED = "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Medium.ttf"
+FALLBACK = "/usr/share/fonts/noto/NotoSans-Regular.ttf"
+
+
+def load_font(path: str, size: int) -> ImageFont.FreeTypeFont:
+    try:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.truetype(FALLBACK, size)
+
+
+def draw_card(
+    canvas: Image.Image,
+    img_path: Path,
+    label: str,
+    subtitle: str,
+    box: tuple[int, int, int, int],
+    radius: int = 12,
+) -> None:
+    x, y, w, h = box
+    draw = ImageDraw.Draw(canvas)
+    src = Image.open(img_path).convert("RGB")
+    resized = src.resize((w, h), Image.Resampling.LANCZOS)
+
+    # Rounded mask
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=255)
+    canvas.paste(resized, (x, y), mask)
+
+    # Hairline border
+    draw.rounded_rectangle([x, y, x + w - 1, y + h - 1], radius=radius, outline=(46, 54, 64), width=2)
+
+    # Caption
+    font_label = load_font(FONT_MED, 18)
+    font_sub = load_font(FONT_REG, 14)
+    draw.text((x + 4, y + h + 12), label, font=font_label, fill=(221, 227, 234))
+    lb = draw.textbbox((0, 0), label, font=font_label)
+    draw.text((x + 4 + (lb[2] - lb[0]) + 14, y + h + 15), subtitle, font=font_sub, fill=(104, 114, 128))
+
+
+def main() -> None:
+    W, H = 2400, 1420
+    PAD = 72
+    GAP = 36
+    canvas = Image.new("RGB", (W, H), (10, 12, 15))
+    draw = ImageDraw.Draw(canvas)
+
+    # Subtle header
+    f_title = load_font(FONT_MED, 34)
+    f_meta = load_font(FONT_REG, 17)
+    draw.text((PAD, 46), "cachyos minimal grub theme", font=f_title, fill=(226, 230, 236))
+    meta = "5 variants · monochrome icons · real UEFI QEMU captures"
+    mb = draw.textbbox((0, 0), meta, font=f_meta)
+    draw.text((W - PAD - (mb[2] - mb[0]), 58), meta, font=f_meta, fill=(108, 118, 132))
+    draw.rectangle([PAD, 108, W - PAD, 109], fill=(32, 38, 46))
+
+    # Top row: 2 featured variants (obsidian, amoled)
+    top_y = 148
+    top_w = (W - PAD * 2 - GAP) // 2
+    top_h = int(round(top_w * (1200 / 1920)))
+    draw_card(canvas, PREVIEWS / "cachy-obsidian.png", "obsidian", "matte charcoal · default", (PAD, top_y, top_w, top_h))
+    draw_card(canvas, PREVIEWS / "cachy-amoled.png", "amoled", "pure #000000 · oled", (PAD + top_w + GAP, top_y, top_w, top_h))
+
+    # Bottom row: 3 variants (slate, sage, paper)
+    bot_y = top_y + top_h + 76
+    bot_w = (W - PAD * 2 - GAP * 2) // 3
+    bot_h = int(round(bot_w * (1200 / 1920)))
+    draw_card(canvas, PREVIEWS / "cachy-slate.png", "slate", "cool blue-grey", (PAD, bot_y, bot_w, bot_h))
+    draw_card(canvas, PREVIEWS / "cachy-sage.png", "sage", "forest charcoal", (PAD + bot_w + GAP, bot_y, bot_w, bot_h))
+    draw_card(canvas, PREVIEWS / "cachy-paper.png", "paper", "warm light mode", (PAD + (bot_w + GAP) * 2, bot_y, bot_w, bot_h))
+
+    out = PREVIEWS / "hero.png"
+    canvas.save(out, optimize=True)
+    print(f"Generated {out} ({canvas.size[0]}x{canvas.size[1]})")
+
+
+if __name__ == "__main__":
+    main()

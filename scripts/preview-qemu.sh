@@ -6,6 +6,7 @@ VARIANT="obsidian"
 RESOLUTION="1200p"
 FONT_PROFILE="jetbrains"
 NO_WATERMARK=0
+NO_DOTS=0
 OUT_PNG=""
 LIVE=0
 MANY_ENTRIES=0
@@ -22,6 +23,7 @@ Options:
   -r, --resolution <res>    Preset or WxH (default: 1200p)
   -f, --font <profile>      Font profile: jetbrains | noto | terminus (default: jetbrains)
       --no-watermark        Omit background watermark
+      --no-dots             Disable subtle background dot grid
       --many-entries        Populate 15 entries to test scrolling/overflow
       --live                Open an interactive QEMU window instead of capturing a PNG
   -o, --output <path>       Output PNG path (default: previews/cachy-<variant>.png)
@@ -35,6 +37,7 @@ while [[ $# -gt 0 ]]; do
     -r|--resolution) RESOLUTION="${2:-}"; shift 2 ;;
     -f|--font) FONT_PROFILE="${2:-}"; shift 2 ;;
     --no-watermark) NO_WATERMARK=1; shift ;;
+    --no-dots) NO_DOTS=1; shift ;;
     --many-entries) MANY_ENTRIES=1; shift ;;
     --live) LIVE=1; shift ;;
     -o|--output) OUT_PNG="${2:-}"; shift 2 ;;
@@ -68,6 +71,9 @@ trap 'rm -rf "$TMPDIR"' EXIT
 BUILD_ARGS=(--variant "$VARIANT" --resolution "$RESOLUTION" --font "$FONT_PROFILE" --no-previews --out-dir "$TMPDIR/build")
 if [[ $NO_WATERMARK -eq 1 ]]; then
   BUILD_ARGS+=(--no-watermark)
+fi
+if [[ $NO_DOTS -eq 1 ]]; then
+  BUILD_ARGS+=(--no-dots)
 fi
 python3 "${SCRIPT_DIR}/build.py" "${BUILD_ARGS[@]}"
 

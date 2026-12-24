@@ -17,9 +17,15 @@ VARIANT="obsidian"
 RESOLUTION="auto"
 FONT_PROFILE="jetbrains"
 NO_WATERMARK=0
+NO_DOTS=0
 DRY_RUN=0
 ACTION="install"
 RUN_MKCONFIG=1
+INTERACTIVE=0
+
+if [[ $# -eq 0 && -t 0 ]]; then
+  INTERACTIVE=1
+fi
 
 usage() {
   cat <<EOF
@@ -33,6 +39,7 @@ Options:
   -r, --resolution <res>    Resolution: auto | preset (1080p, 1200p, 1440p, 4k, uw1080, uw1440, uw1600, suw1440) | WxH (default: auto)
   -f, --font <profile>      Font profile: jetbrains | noto | terminus (default: jetbrains)
       --no-watermark        Omit the subtle CachyOS background watermark
+      --no-dots             Disable the subtle background dot grid (AMOLED is always pure black)
       --dry-run             Show planned actions without modifying system files
       --no-mkconfig         Skip running grub-mkconfig after updating $GRUB_DEFAULT
   -u, --uninstall           Remove installed cachy-* minimal theme entries
@@ -56,6 +63,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --no-watermark)
       NO_WATERMARK=1
+      shift
+      ;;
+    --no-dots)
+      NO_DOTS=1
       shift
       ;;
     --dry-run)
@@ -160,11 +171,6 @@ if [[ "$ACTION" == "install" ]]; then
   check_dependencies
 fi
 
-if [[ $DRY_RUN -eq 0 && $EUID -ne 0 ]]; then
-  echo "Please run as root (e.g., sudo ./install.sh --variant $VARIANT), or use --dry-run to preview." >&2
-  exit 1
-fi
-
 set_grub_key() {
   local key="$1"
   local value="$2"
@@ -192,6 +198,11 @@ if [[ "$ACTION" == "uninstall" ]]; then
     exit 0
   fi
 
+  if [[ $DRY_RUN -eq 0 && $EUID -ne 0 ]]; then
+    echo "Please run as root (e.g., sudo ./install.sh --uninstall), or use --dry-run to preview." >&2
+    exit 1
+  fi
+
   echo "Removing CachyOS minimal GRUB themes from $THEMES_DEST..."
   for v in obsidian amoled slate sage paper; do
     rm -rf "${THEMES_DEST}/cachy-${v}"
@@ -210,11 +221,66 @@ if [[ "$ACTION" == "uninstall" ]]; then
   exit 0
 fi
 
+if [[ $INTERACTIVE -eq 1 ]]; then
+  echo "CachyOS Minimal GRUB Theme — Interactive Setup"
+  echo ""
+  echo "Select variant:"
+  echo "  1) obsidian  — Matte charcoal with muted teal (default)"
+  echo "  2) amoled    — Pure #000000 OLED-friendly canvas"
+  echo "  3) slate     — Cool blue-grey with desaturated cyan"
+  echo "  4) sage      — Deep forest charcoal with emerald-teal"
+  echo "  5) paper     — Warm matte off-white (light mode)"
+  read -r -p "Variant [1-5]: " v_choice
+  case "${v_choice:-1}" in
+    1) VARIANT="obsidian" ;;
+    2) VARIANT="amoled" ;;
+    3) VARIANT="slate" ;;
+    4) VARIANT="sage" ;;
+    5) VARIANT="paper" ;;
+    *) echo "Invalid choice: ${v_choice}" >&2; exit 1 ;;
+  esac
+
+  echo ""
+  echo "Select font:"
+  echo "  1) jetbrains — JetBrains Mono (default)"
+  echo "  2) terminus  — Native pixel bitmap font (requires terminus-font)"
+  echo "  3) noto      — Noto Sans"
+  read -r -p "Font [1-3]: " f_choice
+  case "${f_choice:-1}" in
+    1) FONT_PROFILE="jetbrains" ;;
+    2) FONT_PROFILE="terminus" ;;
+    3) FONT_PROFILE="noto" ;;
+    *) echo "Invalid choice: ${f_choice}" >&2; exit 1 ;;
+  esac
+
+  echo ""
+  read -r -p "Include subtle CachyOS watermark? [Y/n]: " wm_choice
+  if [[ "${wm_choice,,}" == "n" ]]; then
+    NO_WATERMARK=1
+  fi
+
+  if [[ "$VARIANT" != "amoled" ]]; then
+    read -r -p "Include subtle background dot grid? [Y/n]: " d_choice
+    if [[ "${d_choice,,}" == "n" ]]; then
+      NO_DOTS=1
+    fi
+  fi
+
+  read -r -p "Dry-run only (preview without modifying /boot)? [y/N]: " dr_choice
+  if [[ "${dr_choice,,}" == "y" ]]; then
+    DRY_RUN=1
+  fi
+  echo ""
+fi
+
 THEME_NAME="cachy-${VARIANT}"
 THEME_SRC="${SCRIPT_DIR}/themes/${THEME_NAME}"
 BUILD_ARGS=(--variant "$VARIANT" --resolution "$RESOLUTION" --font "$FONT_PROFILE" --no-previews)
 if [[ $NO_WATERMARK -eq 1 ]]; then
   BUILD_ARGS+=(--no-watermark)
+fi
+if [[ $NO_DOTS -eq 1 ]]; then
+  BUILD_ARGS+=(--no-dots)
 fi
 
 if [[ $DRY_RUN -eq 1 ]]; then
@@ -226,6 +292,11 @@ if [[ $DRY_RUN -eq 1 ]]; then
     echo "[dry-run] Would run: grub-mkconfig -o ${GRUB_CFG}"
   fi
   exit 0
+fi
+
+if [[ $EUID -ne 0 ]]; then
+  echo "Please run as root (e.g., sudo ./install.sh --variant $VARIANT), or use --dry-run to preview." >&2
+  exit 1
 fi
 
 echo "Building ${THEME_NAME} for ${RESOLUTION} (font=${FONT_PROFILE})..."
