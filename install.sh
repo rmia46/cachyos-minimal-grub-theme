@@ -107,17 +107,32 @@ validate_accent() {
 
 check_dependencies() {
   local missing=()
-  command -v python3 >/dev/null 2>&1 || missing+=("python")
+  if ! command -v python3 >/dev/null 2>&1; then
+    missing+=("python" "python-pillow")
+  elif ! python3 -c "import PIL" >/dev/null 2>&1; then
+    missing+=("python-pillow")
+  fi
   command -v rsvg-convert >/dev/null 2>&1 || missing+=("librsvg")
   command -v grub-mkfont >/dev/null 2>&1 || missing+=("grub")
-  if command -v python3 >/dev/null 2>&1; then
-    python3 -c "import PIL" >/dev/null 2>&1 || missing+=("python-pillow")
+
+  if [[ ${#missing[@]} -eq 0 ]]; then
+    return 0
   fi
-  if [[ ${#missing[@]} -gt 0 ]]; then
-    echo "Missing required dependencies: ${missing[*]}" >&2
-    echo "Install on CachyOS/Arch: sudo pacman -S ${missing[*]}" >&2
-    exit 1
+
+  if [[ $DRY_RUN -eq 1 ]]; then
+    echo "[dry-run] Would run: pacman -S --needed ${missing[*]}"
+    return 0
   fi
+
+  if [[ $EUID -eq 0 ]] && command -v pacman >/dev/null 2>&1; then
+    echo "Installing missing dependencies: ${missing[*]}..."
+    pacman -S --needed --noconfirm "${missing[@]}"
+    return 0
+  fi
+
+  echo "Missing required dependencies: ${missing[*]}" >&2
+  echo "Install on CachyOS/Arch: sudo pacman -S ${missing[*]}" >&2
+  exit 1
 }
 
 detect_resolution() {
