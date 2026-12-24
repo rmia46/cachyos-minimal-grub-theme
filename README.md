@@ -2,34 +2,33 @@
 
 ![CachyOS Minimal GRUB Theme — all 7 variants (real UEFI QEMU captures)](previews/hero.png)
 
-A calm, flat, minimalist GRUB theme built exclusively for **CachyOS**. No neon glows, no heavy wallpapers—just clean typography, the authentic CachyOS geometric mark, a subtle tactile dot grid (pure `#000000` on AMOLED), a permanent `cachyos loader` seal, and uniform monochrome icons beside every OS entry.
+I built this because most CachyOS GRUB themes are a bit too flashy for a bootloader. If you just want something calm, flat, and clean to look at for a few seconds before booting, this is for you.
 
-All preview images are **real UEFI QEMU captures** from GRUB 2 itself (not mockups).
+Every preview image in this repo is a real UEFI QEMU capture from GRUB 2—no mockups.
 
 ## Variants
 
-| Variant | Mode | Description | Preview |
+| Variant | Mode | Style | Preview |
 | --- | --- | --- | --- |
-| **obsidian** | Dark | Matte charcoal with muted CachyOS teal accent | ![Obsidian](previews/cachy-obsidian.png) |
-| **amoled** | Dark | Pure `#000000` OLED-friendly canvas (no background dots) | ![AMOLED](previews/cachy-amoled.png) |
-| **ember** | Dark | Warm charcoal-umber with muted terracotta-red accent | ![Ember](previews/cachy-ember.png) |
-| **slate** | Dark | Cool matte blue-grey with desaturated cyan accent | ![Slate](previews/cachy-slate.png) |
-| **sage** | Dark | Deep forest charcoal with calm emerald-teal accent | ![Sage](previews/cachy-sage.png) |
-| **paper** | Light | Cool matte off-white with ink typography and teal accent | ![Paper](previews/cachy-paper.png) |
-| **linen** | Light | Warm sandy cream parchment with espresso ink and ochre-amber | ![Linen](previews/cachy-linen.png) |
+| **obsidian** | Dark | Matte charcoal with muted CachyOS teal | ![Obsidian](previews/cachy-obsidian.png) |
+| **amoled** | Dark | Pure `#000000` for OLED screens | ![AMOLED](previews/cachy-amoled.png) |
+| **ember** | Dark | Warm charcoal-umber with terracotta-red | ![Ember](previews/cachy-ember.png) |
+| **slate** | Dark | Cool blue-grey with soft cyan | ![Slate](previews/cachy-slate.png) |
+| **sage** | Dark | Deep forest charcoal with calm emerald-teal | ![Sage](previews/cachy-sage.png) |
+| **paper** | Light | Cool off-white with crisp teal accents | ![Paper](previews/cachy-paper.png) |
+| **linen** | Light | Warm cream parchment with ochre-amber | ![Linen](previews/cachy-linen.png) |
 
 ## Features
 
-- **Curated customization (3 safe knobs)**: Override the accent color (`--accent #rrggbb`), pick a background texture (`--bg-style auto|solid|dots|grid`), or choose the timeout style (`--timeout-style bar|text|none`).
-- **Monochrome OS & Snapper icons**: 90+ PNG icons per variant covering CachyOS kernels (`cachyos-lts`, `cachyos-bore`, `cachyos-hardened`, `cachyos-rc`, `cachyos-zen`), Snapper / `grub-btrfs` / Timeshift snapshots, major distros, Windows, macOS, UEFI, Memtest, Recovery, Reboot, and Shutdown. Copied as regular files (no symlinks) for FAT32 compatibility.
-- **Any resolution, including ultrawide**: `install.sh` auto-detects native `WxH` from `/sys/class/drm/card*-*/modes`. Presets include `1080p`, `1200p`, `1440p`, `4k`, `uw1080` (`2560x1080`), `uw1440` (`3440x1440`), `uw1600` (`3840x1600`), and `suw1440` (`5120x1440`).
-- **True 2–3px hairline timeout bar**: Transparent-padded 9-slice pixmaps bypass GRUB 2's forced `28px` minimum progress bar height so the bar stays razor-thin.
-- **Compact layout & overflow scrolling**: Fits 11 full rows at `1920x1200` and reveals a subtle 2px scrollbar automatically when more entries exist.
-- **Exact PF2 font matching**: Reads the internal `NAME` chunk back from every generated `.pf2` font so GRUB never falls back to its built-in font.
+- **Made for CachyOS:** Features the flat CachyOS logo above your boot list, a subtle `cachyos loader` mark in the corner, and an optional background watermark.
+- **Clean monochrome icons:** Includes over 90 icons covering CachyOS kernels, Snapper and Btrfs snapshots, major Linux distros, Windows, macOS, UEFI, and power options. All icons are regular PNG files (no symlinks), so FAT32 EFI partitions work fine.
+- **Fits your screen:** Automatically detects your display resolution, including ultrawide and super-ultrawide monitors. Use a preset (`1080p`, `1200p`, `1440p`, `4k`, `uw1080`, `uw1440`, `uw1600`, `suw1440`) or pass any `WxH` you need.
+- **Easy to tweak:** Pick your accent color (`--accent`), background style (`solid`, `dots`, or `grid`), and timeout display (`bar`, `text`, or `none`).
+- **Stays tidy:** Shows a thin hairline timeout bar instead of GRUB's usual thick block, fits 11 entries cleanly at `1920x1200`, and only shows a slim scrollbar when your menu gets longer.
 
 ## Install
 
-Run with no arguments for the **interactive picker** (variant, font, watermark, dot grid, optional dry-run):
+Clone the repo and run the installer with no flags for an interactive menu:
 
 ```bash
 git clone https://github.com/rmia46/cachyos-minimal-grub-theme.git
@@ -37,7 +36,7 @@ cd cachyos-minimal-grub-theme
 sudo ./install.sh
 ```
 
-Or pass flags directly:
+Or pass your choices directly:
 
 ```bash
 sudo ./install.sh --variant obsidian
@@ -49,48 +48,50 @@ sudo ./install.sh --variant sage --resolution uw1440
 sudo ./install.sh --variant paper --font terminus --no-watermark --bg-style solid
 ```
 
-Preview planned changes without modifying `/etc/default/grub` or `/boot`:
+Want to check what will happen first? Run a dry run without touching `/etc/default/grub` or `/boot`:
 
 ```bash
 ./install.sh --variant amoled --dry-run
 ```
 
-Uninstall:
+To remove the theme later:
 
 ```bash
 sudo ./install.sh --uninstall
 ```
 
-## Preview in Real UEFI QEMU (No Reboot)
+## Preview Without Rebooting
+
+Test any variant directly in UEFI QEMU before installing it:
 
 ```bash
-# Capture a screenshot PNG
+# Save a screenshot
 ./scripts/preview-qemu.sh --variant amoled --resolution 1200p
 
-# Test scrolling with 15 entries
+# Check how scrolling looks with 15 entries
 ./scripts/preview-qemu.sh --variant obsidian --many-entries
 
-# Open an interactive QEMU window
+# Open a live QEMU window
 ./scripts/preview-qemu.sh --variant obsidian --live
 
-# Rebuild the hero contact sheet
+# Regenerate the hero contact sheet
 python3 scripts/make-hero.py
 ```
 
-Optional preview dependencies: `qemu-desktop`, `edk2-ovmf`, `xorriso`, `mtools`.
+If you want to run live previews, install `qemu-desktop`, `edk2-ovmf`, `xorriso`, and `mtools`.
 
-## Build Dependencies
+## Requirements
 
-On CachyOS / Arch:
+On CachyOS or Arch:
 
 ```bash
 sudo pacman -S python python-pillow librsvg grub
 ```
 
-Optional fonts: JetBrains Mono Nerd Font (default), Noto Sans (`--font noto`), or **Terminus** (`--font terminus`, recommended for native 1-bit pixel crispness: `sudo pacman -S terminus-font`).
+For fonts, you can stick with the default JetBrains Mono Nerd Font, switch to Noto Sans (`--font noto`), or use Terminus (`--font terminus`, install `terminus-font`).
 
-> **Note on GRUB fonts:** GRUB 2's `.pf2` format is strictly 1-bit monochrome (no grayscale antialiasing). The builder uses `--force-autohint` and even pixel sizes for the cleanest possible stems.
+> **Heads up on fonts:** GRUB 2 only renders 1-bit bitmap fonts with no grayscale antialiasing, so menu text won't look as smooth as your desktop. The build script turns on autohinting and snaps sizes to even pixels to keep things as sharp as GRUB allows.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — check [LICENSE](LICENSE) for details.
