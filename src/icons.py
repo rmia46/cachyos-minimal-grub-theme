@@ -186,6 +186,22 @@ ICON_SVGS = {
   <path stroke="{color}" stroke-width="2" stroke-linecap="round" d="M12 8.7v6.6m-3.3-3.3h6.6"/>
 </svg>""",
 
+    "snapshot": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path fill="none" stroke="{color}" stroke-width="1.9" stroke-linecap="round" d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1L4.6 9.2"/>
+  <path fill="none" stroke="{color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.8v4.5H9"/>
+  <path fill="none" stroke="{color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M12 8.2V12l2.6 1.8"/>
+</svg>""",
+
+    "cachyos-recovery": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path fill="none" stroke="{color}" stroke-width="1.9" stroke-linejoin="round" d="M12 3.2 19 6.3v5.4c0 4.6-2.9 7.8-7 9.1-4.1-1.3-7-4.5-7-9.1V6.3L12 3.2z"/>
+  <path stroke="{accent}" stroke-width="2" stroke-linecap="round" d="M12 8.7v6.6m-3.3-3.3h6.6"/>
+</svg>""",
+
+    "cachyos-eac": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path fill="none" stroke="{color}" stroke-width="1.9" stroke-linejoin="round" d="M12 3.2 19 6.3v5.4c0 4.6-2.9 7.8-7 9.1-4.1-1.3-7-4.5-7-9.1V6.3L12 3.2z"/>
+  <path fill="none" stroke="{accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M8.6 12.1l2.3 2.3 4.6-4.7"/>
+</svg>""",
+
     "restart": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
   <path fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" d="M18.8 12a6.8 6.8 0 1 1-2-4.8"/>
   <path fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.8 3.6v3.8h-3.8"/>
@@ -267,12 +283,18 @@ ICON_ALIASES = {
     "driver": "efi",
     "cancel": "restart",
     "SystemRescueCD": "recovery",
-    "snapper": "recovery",
-    "snapshot": "recovery",
-    "snapshots": "recovery",
-    "btrfs": "recovery",
-    "grub-btrfs": "recovery",
-    "timeshift": "recovery",
+    "snapper": "snapshot",
+    "snapshots": "snapshot",
+    "btrfs": "snapshot",
+    "btrfs-snapshots": "snapshot",
+    "grub-btrfs": "snapshot",
+    "grub-btrfs-snapshot": "snapshot",
+    "timeshift": "snapshot",
+    "cachy-recovery": "cachyos-recovery",
+    "eac": "cachyos-eac",
+    "eac-cachyos": "cachyos-eac",
+    "cachy-eac": "cachyos-eac",
+    "cachyos-gaming": "cachyos-eac",
     "cachyos-lts": "cachyos",
     "cachyos-bore": "cachyos",
     "cachyos-hardened": "cachyos",
